@@ -13,7 +13,8 @@ public final class RPeakDetector {
         Arrays.sort(amplitudes,0,n);
         double threshold=Math.max(SignalConfig.MIN_R_AMPLITUDE_MV,0.35*amplitudes[(int)(0.99*(n-1))]);
         int refractory=(int)Math.ceil(SignalConfig.REFRACTORY_SECONDS*fs);
-        for(int i=1;i<signal.length-1;i++) {
+        int edge=Math.max(1,(int)Math.ceil(SignalConfig.R_EDGE_GUARD_SECONDS*fs));
+        for(int i=edge;i<signal.length-edge;i++) {
             if(excluded[i]||excluded[i-1]||excluded[i+1]) continue;
             double v=Math.abs(signal[i]);
             if(v<threshold||v<=Math.abs(signal[i-1])||v<Math.abs(signal[i+1])) continue;

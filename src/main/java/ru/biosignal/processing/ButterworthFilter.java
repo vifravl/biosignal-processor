@@ -14,7 +14,7 @@ public final class ButterworthFilter {
     }
     private record Section(double b, double a1, double a2) {
         void apply(double[] data) {
-            double x1=0,x2=0,y1=0,y2=0;
+            double x1=data[0],x2=data[0],y1=0,y2=0;
             for(int i=0;i<data.length;i++) {
                 double x=data[i], y=b*(x-x2)-a1*y1-a2*y2;
                 x2=x1; x1=x; y2=y1; y1=y; data[i]=y;
@@ -45,8 +45,8 @@ public final class ButterworthFilter {
         int pad=Math.min(data.length-1,(int)Math.ceil(SignalConfig.FILTER_PAD_SECONDS*fs));
         double[] x=new double[data.length+2*pad];
         for(int i=0;i<pad;i++) {
-            x[i]=2*data[0]-data[pad-i];
-            x[pad+data.length+i]=2*data[data.length-1]-data[data.length-2-i];
+            x[i]=data[pad-i];
+            x[pad+data.length+i]=data[data.length-2-i];
         }
         System.arraycopy(data,0,x,pad,data.length);
         Section[] sos=design(fs);
