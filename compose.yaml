@@ -1,0 +1,41 @@
+services:
+  api:
+    image: biosignal-processor:1.0.0
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      SERVER_ADDRESS: 0.0.0.0
+      SERVER_PORT: "8000"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--max-time", "3", "http://127.0.0.1:8000/v3/api-docs"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    init: true
+    restart: unless-stopped
+
+  client:
+    image: biosignal-processor:1.0.0
+    profiles: ["tools"]
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      API_BASE_URL: http://api:8000
+    volumes:
+      - ./test_data:/app/test_data
+    # The optional CLI writes reports to a host bind mount.
+    # Use the host UID/GID on Linux (defaults are for Docker Desktop).
+    user: "${CLIENT_UID:-0}:${CLIENT_GID:-0}"
+    entrypoint:
+      - java
+      - -Djava.awt.headless=true
+      - -Dloader.main=ru.biosignal.client.TestClient
+      - -cp
+      - /app/app.jar
+      - org.springframework.boot.loader.launch.PropertiesLauncher
+    restart: "no"

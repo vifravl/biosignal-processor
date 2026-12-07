@@ -2,7 +2,34 @@
 
 Учебный REST API для обработки ЭКГ: Java 17, Spring Boot 3.4.5, Maven, OpenAPI/Swagger. Java используется вместо Python, предусмотренного исходной методичкой; это изменение необходимо согласовать с преподавателем.
 
-## Запуск (Windows PowerShell)
+## Запуск через Docker Compose (основной способ)
+
+Нужен Docker Desktop в режиме Linux containers или Docker Engine с Compose v2.
+Из корня проекта:
+
+```powershell
+docker compose up --build -d
+docker compose ps
+docker compose logs -f api
+```
+
+Сборка выполняется внутри Maven-контейнера, включая JUnit-тесты; готовый JAR переносится в образ с Java 17 JRE. API работает от непривилегированного пользователя. Порт 8000 публикуется только на локальном интерфейсе компьютера. Swagger: http://localhost:8000/swagger-ui.html; OpenAPI: http://localhost:8000/v3/api-docs.
+
+Для построения графиков без локальной Java/Maven:
+
+```powershell
+docker compose run --rm client
+```
+
+Compose дождётся успешного healthcheck API; клиент обращается к `http://api:8000` и сохраняет результаты в локальной папке `test_data/`. Одноразовый клиент запускается с root по умолчанию для записи в bind mount на Docker Desktop; на Linux можно задать UID/GID своего пользователя:
+
+```bash
+CLIENT_UID=$(id -u) CLIENT_GID=$(id -g) docker compose run --rm client
+```
+
+Остановка: `docker compose down`. После изменения кода: `docker compose up --build -d`. Для проверки конфигурации: `docker compose config`. Сборка требует доступа к Docker Hub, Maven Central и репозиториям Ubuntu. Docker Engine в среде подготовки архива отсутствовал, поэтому реальная сборка контейнера не проверена.
+
+## Альтернативный запуск без Docker (Windows PowerShell)
 
 Установите JDK 17+ и Maven 3.6.3+ либо откройте `pom.xml` как Maven-проект в IntelliJ IDEA (можно использовать Maven, встроенный в IDE). Из корня проекта:
 

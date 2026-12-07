@@ -15,7 +15,8 @@ public class TestClient {
         String boundary="----ECG"+UUID.randomUUID();
         byte[] head=("--"+boundary+"\r\nContent-Disposition: form-data; name=\"file\"; filename=\""+input.getFileName()+"\"\r\nContent-Type: text/plain\r\n\r\n").getBytes(StandardCharsets.UTF_8);
         byte[] tail=("\r\n--"+boundary+"--\r\n").getBytes(StandardCharsets.UTF_8);
-        HttpRequest req=HttpRequest.newBuilder(URI.create("http://127.0.0.1:8000/analyze?fs="+fs))
+        String baseUrl=System.getenv().getOrDefault("API_BASE_URL", "http://127.0.0.1:8000").replaceAll("/+$", "");
+        HttpRequest req=HttpRequest.newBuilder(URI.create(baseUrl+"/analyze?fs="+fs))
             .header("Content-Type","multipart/form-data; boundary="+boundary)
             .POST(HttpRequest.BodyPublishers.concat(HttpRequest.BodyPublishers.ofByteArray(head),HttpRequest.BodyPublishers.ofFile(input),HttpRequest.BodyPublishers.ofByteArray(tail))).build();
         var response=HttpClient.newHttpClient().send(req,HttpResponse.BodyHandlers.ofString());
