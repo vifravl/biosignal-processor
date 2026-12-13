@@ -1,6 +1,6 @@
 # Biosignal Processor — вариант 17
 
-Учебный REST API для обработки ЭКГ: Java 17, Spring Boot 3.4.5, Maven, OpenAPI/Swagger. Java используется вместо Python, предусмотренного исходной методичкой; это изменение необходимо согласовать с преподавателем.
+Учебный REST API для обработки ЭКГ: Java 17, Spring Boot 3.4.5, Gradle 8.12.1 (Groovy DSL), OpenAPI/Swagger. Java используется вместо Python, предусмотренного исходной методичкой; это изменение необходимо согласовать с преподавателем.
 
 ## Запуск через Docker Compose (основной способ)
 
@@ -13,9 +13,9 @@ docker compose ps
 docker compose logs -f api
 ```
 
-Сборка выполняется внутри Maven-контейнера, включая JUnit-тесты; готовый JAR переносится в образ с Java 17 JRE. API работает от непривилегированного пользователя. Порт 8000 публикуется только на локальном интерфейсе компьютера. Swagger: http://localhost:8000/swagger-ui.html; OpenAPI: http://localhost:8000/v3/api-docs.
+Сборка выполняется внутри Gradle-контейнера, включая JUnit-тесты; готовый JAR переносится в образ с Java 17 JRE. API работает от непривилегированного пользователя. Порт 8000 публикуется только на локальном интерфейсе компьютера. Swagger: http://localhost:8000/swagger-ui.html; OpenAPI: http://localhost:8000/v3/api-docs.
 
-Для построения графиков без локальной Java/Maven:
+Для построения графиков без локальной Java/Gradle:
 
 ```powershell
 docker compose run --rm client
@@ -27,20 +27,32 @@ Compose дождётся успешного healthcheck API; клиент обр
 CLIENT_UID=$(id -u) CLIENT_GID=$(id -g) docker compose run --rm client
 ```
 
-Остановка: `docker compose down`. После изменения кода: `docker compose up --build -d`. Для проверки конфигурации: `docker compose config`. Сборка требует доступа к Docker Hub, Maven Central и репозиториям Ubuntu. Docker Engine в среде подготовки архива отсутствовал, поэтому реальная сборка контейнера не проверена.
+Остановка: `docker compose down`. После изменения кода: `docker compose up --build -d`. Для проверки конфигурации: `docker compose config`. Сборка требует доступа к Docker Hub, Gradle Plugin Portal, Maven Central и репозиториям Ubuntu. Docker Engine в среде подготовки архива отсутствовал, поэтому реальная сборка контейнера не проверена.
 
 ## Альтернативный запуск без Docker (Windows PowerShell)
 
-Установите JDK 17+ и Maven 3.6.3+ либо откройте `pom.xml` как Maven-проект в IntelliJ IDEA (можно использовать Maven, встроенный в IDE). Из корня проекта:
+Установите JDK 17 и Gradle 8.12.1 либо откройте `build.gradle` как Gradle-проект в IntelliJ IDEA, выбрав Gradle 8.12.1 и JVM 17. Из корня проекта:
 
 ```powershell
 java -version
-mvn -version
-mvn clean test
-mvn spring-boot:run
+gradle --version
+gradle clean test
+gradle bootRun
 ```
 
 В IntelliJ можно запустить `BiosignalApplication.main()` после импорта зависимостей. Сервер: http://127.0.0.1:8000. Swagger: http://127.0.0.1:8000/swagger-ui.html. OpenAPI JSON: http://127.0.0.1:8000/v3/api-docs.
+
+### Gradle Wrapper (опционально)
+
+В архиве нет Gradle Wrapper: скачать официальный `gradle-wrapper.jar` в среде подготовки не удалось. Для Docker он не нужен: версия Gradle зафиксирована в образе. Если хотите запускать проект через `gradlew` без установленного Gradle, сгенерируйте официальный Wrapper (из корня проекта, Docker Desktop / PowerShell):
+
+```powershell
+docker run --rm --mount "type=bind,source=$($PWD.Path),target=/workspace" -w /workspace gradle:8.12.1-jdk17 gradle --no-daemon wrapper --gradle-version 8.12.1 --distribution-type bin
+.\gradlew.bat test
+.\gradlew.bat bootRun
+```
+
+Или выполните `gradle wrapper --gradle-version 8.12.1 --distribution-type bin` при установленном Gradle. Добавьте сгенерированные `gradlew`, `gradlew.bat` и каталог `gradle/wrapper/` в Git. Для запуска тестового клиента через Wrapper: `.\gradlew.bat testClient`.
 
 ## API
 
@@ -71,12 +83,12 @@ curl.exe -F "file=@test_data/raw_signal.txt" "http://127.0.0.1:8000/analyze?fs=2
 При работающем сервере в другом терминале:
 
 ```powershell
-mvn compile exec:java "-Dexec.mainClass=ru.biosignal.client.TestClient"
+gradle testClient
 ```
 
 Клиент Java HttpClient отправляет файл и сохраняет `test_data/response.json`, `test_data/analysis.png` (два графика: исходный с красными метками артефактов и очищенный с зелёными R-пиками). В консоли выводятся признаки. Можно запустить `TestClient.main()` из IDEA, рабочая директория — корень проекта.
 
-Тесты JUnit проверяют синтетический сигнал, недопустимую fs, подавление частот вне полосы, отсутствие RR через артефакт, полностью зашумлённый сигнал и HTTP API. В среде подготовки архива Maven отсутствовал и загрузка зависимостей была недоступна, поэтому проверено ядро напрямую с `javac --release 17`; полный Maven-тест и запуск Swagger нужно выполнить локально.
+Тесты JUnit проверяют синтетический сигнал, недопустимую fs, подавление частот вне полосы, отсутствие RR через артефакт, полностью зашумлённый сигнал и HTTP API. Математическое ядро проверено напрямую через `javac --release 17`. Gradle, Docker Engine и сетевой доступ к зависимостям в среде подготовки архива отсутствуют, поэтому полный Gradle build, JUnit и запуск Swagger необходимо проверить локально или через Docker.
 
 ## Git
 
@@ -95,6 +107,7 @@ git push -u origin dev
 
 ## Структура
 
+- `build.gradle`, `settings.gradle`, `gradle.properties` — конфигурация сборки Gradle.
 - `BiosignalApplication.java` — точка входа.
 - `api/` — контроллер и обработка ошибок.
 - `config/SignalConfig.java` — константы алгоритма.

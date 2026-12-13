@@ -2,10 +2,13 @@
 .idea
 .vscode
 *.iml
-target
-**/target
+build
+**/build
 *.log
 .env
 .env.*
 test_data/*
 !test_data/raw_signal.txt
+
+.gradle
+**/.gradle

@@ -1,7 +1,9 @@
-target/
+build/
 .idea/
 *.iml
 *.log
 *.class
 /test_data/analysis.png
 /test_data/response.json
+
+.gradle/
