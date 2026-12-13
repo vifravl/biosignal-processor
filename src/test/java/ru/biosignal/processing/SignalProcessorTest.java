@@ -12,6 +12,9 @@ class SignalProcessorTest {
         assertNotNull(result.calculatedFeatures().heartRateBpm());
         assertEquals(75,result.calculatedFeatures().heartRateBpm(),2);
         assertEquals(raw.length,result.filteredSignal().length);
+        assertEquals(raw.length,result.interpolatedSignal().length);
+        assertEquals(2,result.excludedRanges().size());
+        assertEquals(327,result.excludedRanges().stream().mapToInt(r -> r.endIndexExclusive()-r.startIndex()).sum());
     }
     @Test void neverBridgesExcludedInterval(){
         boolean[] mask=new boolean[1000];mask[300]=true;

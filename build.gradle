@@ -48,3 +48,10 @@ tasks.register('testClient', JavaExec) {
     mainClass = 'ru.biosignal.client.TestClient'
     jvmArgs '-Djava.awt.headless=true'
 }
+
+// Package the same synthetic test signal used by JUnit and the CLI.
+tasks.named('processResources') {
+    from('test_data/raw_signal.txt') {
+        into 'static/demo'
+    }
+}

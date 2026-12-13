@@ -11,7 +11,7 @@ import ru.biosignal.processing.SignalProcessor;
 @RestController
 public class SignalController {
     private final SignalProcessor processor = new SignalProcessor();
-    public record AnalysisResponse(String status,double fs, double thresholdMv, double[] rawSignal,double[] filteredSignal,List<Integer> detectedEvents,List<Integer> rPeakIndices,ru.biosignal.processing.FeatureExtractor.Features calculatedFeatures) {}
+    public record AnalysisResponse(String status,double fs, double thresholdMv, double[] rawSignal,double[] filteredSignal,List<Integer> detectedEvents,List<Integer> rPeakIndices,ru.biosignal.processing.FeatureExtractor.Features calculatedFeatures, double[] interpolatedSignal, List<SignalProcessor.ExcludedRange> excludedRanges) {}
     @PostMapping(value="/analyze",consumes=MediaType.MULTIPART_FORM_DATA_VALUE,produces=MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary="Analyze ECG: Butterworth 0.5–40 Hz, movement artifacts and clean heart rate")
     public AnalysisResponse analyze(@RequestPart("file") MultipartFile file,
@@ -35,6 +35,6 @@ public class SignalController {
             }
         }
         var result=processor.analyze(values.stream().mapToDouble(Double::doubleValue).toArray(),fs,threshold);
-        return new AnalysisResponse("success",fs,threshold,result.rawSignal(),result.filteredSignal(),result.detectedEvents(),result.rPeakIndices(),result.calculatedFeatures());
+        return new AnalysisResponse("success",fs,threshold,result.rawSignal(),result.filteredSignal(),result.detectedEvents(),result.rPeakIndices(),result.calculatedFeatures(),result.interpolatedSignal(),result.excludedRanges());
     }
 }
